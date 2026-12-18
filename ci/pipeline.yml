@@ -762,7 +762,6 @@ jobs:
             cf-deployment-operations/disable-skip-cert-verify-iso-seg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
       - task: deploy
@@ -796,7 +795,6 @@ jobs:
             disable-skip-cert-verify-iso-seg.yml
             tag-bbl-env.yml
             configure-blobstore-benchmark-storage-cli-errand.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
           VARS_FILES: |
@@ -856,7 +854,6 @@ jobs:
             cf-deployment-operations/seed-credhub-asg.yml
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
       - task: deploy
@@ -882,7 +879,6 @@ jobs:
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger.yml
           REGENERATE_CREDENTIALS: true
@@ -933,7 +929,6 @@ jobs:
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/log-all-sequel-activity.yml
             cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
       - task: deploy
@@ -962,7 +957,6 @@ jobs:
             seed-uaa-asg.yml
             log-all-sequel-activity.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
           VARS_FILES: |
@@ -1023,7 +1017,6 @@ jobs:
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
       - task: deploy
@@ -1053,7 +1046,6 @@ jobs:
             seed-uaa-asg.yml
             tag-bbl-env.yml
             configure-blobstore-benchmark-storage-cli-errand.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
           VARS_FILES: |
@@ -1113,7 +1105,6 @@ jobs:
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
             cf-deployment-operations/disable-tcp-router.yml
@@ -1144,7 +1135,6 @@ jobs:
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
             disable-tcp-router.yml
@@ -1207,7 +1197,6 @@ jobs:
             cf-deployment-operations/enable-experimental-features.yml
             cf-deployment-operations/enable-async-recursive-delete.yml
             cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
       - task: deploy
@@ -1236,7 +1225,6 @@ jobs:
             enable-experimental-features.yml
             enable-async-recursive-delete.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger.yml
           REGENERATE_CREDENTIALS: true
