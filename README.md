@@ -25,20 +25,17 @@ All environments are short-lived. The webserver is now "Puma" for all environmen
     |          · Blobstore: GCP blobstore                                  |
     |          · Runs rotate-cc-database-key errand for smoke testing      |
     |                                                                      |
-    |  Kiki: used for testing that db migrations are backwards compatible  |
-    |          · Database: PostgreSQL                                      |
-    |          · Platform: GCP                                             |
-    |          · Blobstore: WebDAV                                         |
-    |                                                                      |
     |  Asha: used for testing CATS and CAPI-BARA tests on MySQL            |
     |          · Database: MySQL                                           |
     |          · Platform: GCP                                             |
     |          · Blobstore: WebDAV                                         |
     |                                                                      |
-    |  Olaf: used for running CATS and CAPI-BARA tests on AWS with MySQL   |
-    |          · Database: MySQL                                           |
+    |  Olaf: used for testing db migration backwards compatibility,        |
+    |        CF upgrades, and CATS and CAPI-BARA tests on AWS              |
+    |          · Database: PostgreSQL                                      |
     |          · Platform: AWS                                             |
     |          · Blobstore: S3                                             |
+    |          · Runs rotate-cc-database-key errand for smoke testing      |
     |                                                                      |
     |  Scar: used for testing CATS and CAPI-BARA tests on PostgreSQL       |
     |          · Database: PostgreSQL                                      |
@@ -54,9 +51,14 @@ All environments are short-lived. The webserver is now "Puma" for all environmen
     \_/______________________________________________________________________/
 ```
 
-### What's Up with Kiki
+### What's Up with Olaf
 
-Kiki starts with an older version of cf-deployment. It then runs the new migrations, but keeps the old Cloud Controller code. This catches any backwards-incompatible migrations. This is important because Cloud Controller instances do rolling upgrades. For example: if you write a migration that drops a table, old CC instances that depend on that table existing will crash during the rolling deploy.
+Olaf validates every release candidate in two phases on the same deployment:
+
+1. **Migrations** (`olaf-psql-mig-deploy-cf`, `olaf-psql-mig-tests`): Olaf deploys the CAPI version that ships with cf-deployment. It then runs the new migrations, but keeps the old Cloud Controller code, and runs the integration tests. This catches any backwards-incompatible migrations. This is important because Cloud Controller instances do rolling upgrades. For example: if you write a migration that drops a table, old CC instances that depend on that table existing will crash during the rolling deploy.
+2. **Upgrade** (`olaf-psql-deploy-cf`, `olaf-psql-tests`): Olaf upgrades the existing deployment in place to the latest CAPI and runs the integration tests again, followed by the `rotate-cc-database-key` errand and the blobstore benchmarks.
+
+Note: The Olaf jobs are named `olaf-psql-*`, but its bbl environment, bbl state directory, and pool are still named `olaf-mysql`.
 
 ### Renewing the Scar Client Secret
 
@@ -85,7 +87,7 @@ This pipeline is responsible for testing, building, and releasing capi-release. 
 This is where the majority of testing for capi-release components live.
 
 - Runs unit tests for Cloud Controller and bridge components
-- Builds capi-release release candidates and deploys to Elsa, Kiki, Asha, Olaf, and Scar
+- Builds capi-release release candidates and deploys to Elsa, Asha, Olaf, Scar, and Gyro
 - Runs appropriate integration tests for each environment
 - Bumps the `ci-passed` branch of capi-release
 - Updates release candidate in v3 docs every time `ci-passed` branch is updated.
