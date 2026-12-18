@@ -21,25 +21,24 @@ groups:
       - bump-capi-release
       - create-release-candidate
       - elsa-ha-acquire-pool
-      - kiki-mig-acquire-pool
       - asha-mysql-acquire-pool
-      - olaf-mysql-acquire-pool
+      - olaf-psql-acquire-pool
       - scar-psql-acquire-pool
       - gyro-exp-acquire-pool
       - elsa-ha-deploy-cf
-      - kiki-mig-deploy-cf
       - asha-mysql-deploy-cf
-      - olaf-mysql-deploy-cf
+      - olaf-psql-mig-deploy-cf
+      - olaf-psql-deploy-cf
       - scar-psql-deploy-cf
       - gyro-exp-deploy-cf
       - elsa-ha-tests
-      - kiki-mig-tests
       - asha-mysql-tests
-      - olaf-mysql-tests
+      - olaf-psql-mig-tests
+      - olaf-psql-tests
       - scar-psql-tests
       - gyro-exp-tests
       - elsa-ha-blobstore-benchmarks
-      - olaf-mysql-blobstore-benchmarks
+      - olaf-psql-blobstore-benchmarks
       - scar-psql-blobstore-benchmarks
       - bump-ci-passed
       - generate-release-notes
@@ -64,29 +63,26 @@ groups:
   - name: bbl-up
     jobs:
       - elsa-ha-acquire-bbl-up-pool
-      - kiki-mig-acquire-bbl-up-pool
       - asha-mysql-acquire-bbl-up-pool
-      - olaf-mysql-acquire-bbl-up-pool
+      - olaf-psql-acquire-bbl-up-pool
       - scar-psql-acquire-bbl-up-pool
       - gyro-exp-acquire-bbl-up-pool
       - bbl-up-elsa-ha
-      - bbl-up-kiki-mig
       - bbl-up-asha-mysql
-      - bbl-up-olaf-mysql
+      - bbl-up-olaf-psql
       - bbl-up-scar-psql
       - bbl-up-gyro-exp
   - name: bbl-destroy
     jobs:
       - elsa-ha-release-pool-manual
-      - kiki-mig-release-pool-manual
       - asha-mysql-release-pool-manual
-      - olaf-mysql-release-pool-manual
+      - olaf-psql-release-pool-manual
       - scar-psql-release-pool-manual
       - gyro-exp-release-pool-manual
       - manual-bbl-destroy-elsa-ha
       - manual-bbl-destroy-kiki-mig
       - manual-bbl-destroy-asha-mysql
-      - manual-bbl-destroy-olaf-mysql
+      - manual-bbl-destroy-olaf-psql
       - manual-bbl-destroy-scar-psql
       - manual-bbl-destroy-gyro-exp
 resource_types:
@@ -335,7 +331,7 @@ resources:
       branch: release-candidate
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  - name: cf-acceptance-tests-kiki
+  - name: cf-acceptance-tests-mig
     type: git
     icon: git
     source:
@@ -351,7 +347,7 @@ resources:
       branch: main
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  - name: capi-bara-tests-kiki
+  - name: capi-bara-tests-mig
     type: git
     icon: git
     source:
@@ -367,7 +363,7 @@ resources:
       branch: master
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  - name: sync-integration-tests-kiki
+  - name: sync-integration-tests-mig
     type: git
     icon: git
     source:
@@ -401,30 +397,13 @@ resources:
       pool: elsa-ha
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  # Kiki resources
+  # Kiki resources (only needed for manual-bbl-destroy-kiki-mig; remove once kiki is destroyed)
   - name: kiki-mig-bbl-state
     type: git
     icon: git
     source:
       uri: https://github.com/cloudfoundry/capi-ci-private.git
       branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  - name: kiki-mig-integration-configs
-    type: git
-    icon: git
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  - name: kiki-mig-pool
-    type: pool
-    icon: cloud-lock-outline
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: ari-bbl-env-pool
-      pool: kiki-mig
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
   # Asha resources
@@ -671,24 +650,6 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: kiki-mig-acquire-pool
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - create-release-candidate
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - create-release-candidate
-          - put: kiki-mig-pool
-            params:
-              acquire: true
-        timeout: 4h
   - name: asha-mysql-acquire-pool
     serial: true
     plan:
@@ -707,7 +668,8 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: olaf-mysql-acquire-pool
+  - name: olaf-psql-acquire-pool
+    old_name: olaf-mysql-acquire-pool
     serial: true
     plan:
       - in_parallel:
@@ -812,7 +774,6 @@ jobs:
             cf-deployment-operations/disable-skip-cert-verify-iso-seg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
       - task: deploy
@@ -846,7 +807,6 @@ jobs:
             disable-skip-cert-verify-iso-seg.yml
             tag-bbl-env.yml
             configure-blobstore-benchmark-storage-cli-errand.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
           VARS_FILES: |
@@ -858,89 +818,6 @@ jobs:
           cats-integration-config: elsa-ha-integration-configs
         params:
           CONFIG_FILE_PATH: elsa-ha/cats_integration_config.json
-  - name: kiki-mig-deploy-cf
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - kiki-mig-acquire-pool
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - kiki-mig-acquire-pool
-          - get: cf-deployment-concourse-tasks
-          - get: kiki-mig-bbl-state
-          - get: cf-deployment
-          - get: capi-ci
-          - get: runtime-ci
-          - get: kiki-mig-integration-configs
-      - task: delete-deployment
-        file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          IGNORE_ERRORS: true
-      - task: collect-ops-files
-        file: cf-deployment-concourse-tasks/collect-ops-files/task.yml
-        input_mapping:
-          base-ops-files: cf-deployment
-          new-ops-files: capi-ci
-        params:
-          NEW_OPS_FILES: |
-            cf-deployment-operations/scale-up-cells.yml
-            cf-deployment-operations/scale-generic-worker-processes.yml
-            cf-deployment-operations/disable-uaa-get-requests.yml
-            cf-deployment-operations/seed-credhub-asg.yml
-            cf-deployment-operations/seed-uaa-asg.yml
-            cf-deployment-operations/log-all-sequel-activity.yml
-            cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
-            cf-deployment-operations/speed-up-diego-sync.yml
-            cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
-      - task: deploy
-        file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-          ops-files: collected-ops-files
-          vars-files: kiki-mig-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          SYSTEM_DOMAIN: &kiki-domain cf.kiki.app-runtime-interfaces.ci.cloudfoundry.org
-          BOSH_DEPLOY_ARGS: |
-            --var bbl_env_name=kiki-mig
-          OPS_FILES: |
-            base-ops-files/operations/add-persistent-isolation-segment-diego-cell.yml
-            base-ops-files/operations/use-compiled-releases.yml
-            base-ops-files/operations/use-postgres.yml
-            scale-up-cells.yml
-            scale-generic-worker-processes.yml
-            disable-uaa-get-requests.yml
-            seed-credhub-asg.yml
-            base-ops-files/operations/test/speed-up-dynamic-asgs.yml
-            seed-uaa-asg.yml
-            log-all-sequel-activity.yml
-            tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
-            speed-up-diego-sync.yml
-            fast-deploy-with-downtime-and-danger.yml
-          REGENERATE_CREDENTIALS: true
-      - task: ensure-api-healthy
-        file: runtime-ci/tasks/ensure-api-healthy/task.yml
-        input_mapping:
-          cats-integration-config: kiki-mig-integration-configs
-        params:
-          CONFIG_FILE_PATH: kiki-mig/cats_integration_config.json
-      - task: apply-latest-migrations
-        file: capi-ci/ci/migrations/apply_latest_migrations.yml
-        input_mapping:
-          capi-ci-private: kiki-mig-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
   - name: asha-mysql-deploy-cf
     serial: true
     plan:
@@ -989,7 +866,6 @@ jobs:
             cf-deployment-operations/seed-credhub-asg.yml
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
       - task: deploy
@@ -1015,7 +891,6 @@ jobs:
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger.yml
           REGENERATE_CREDENTIALS: true
@@ -1025,20 +900,20 @@ jobs:
           cats-integration-config: asha-mysql-integration-configs
         params:
           CONFIG_FILE_PATH: asha-mysql/cats_integration_config.json
-  - name: olaf-mysql-deploy-cf
+  - name: olaf-psql-mig-deploy-cf
     serial: true
     plan:
       - in_parallel:
           - get: capi-release
             resource: capi-release-develop
             passed:
-              - olaf-mysql-acquire-pool
+              - olaf-psql-acquire-pool
             trigger: true
             params:
               submodules: none
           - get: capi-release-tarball
             passed:
-              - olaf-mysql-acquire-pool
+              - olaf-psql-acquire-pool
           - get: cf-deployment-concourse-tasks
           - get: olaf-mysql-bbl-state
           - get: cf-deployment
@@ -1052,6 +927,86 @@ jobs:
         params:
           BBL_STATE_DIR: olaf-mysql/bbl-state
           IGNORE_ERRORS: true
+      - task: collect-ops-files
+        file: cf-deployment-concourse-tasks/collect-ops-files/task.yml
+        input_mapping:
+          base-ops-files: cf-deployment
+          new-ops-files: capi-ci
+        params:
+          NEW_OPS_FILES: |
+            cf-deployment-operations/scale-up-cells.yml
+            cf-deployment-operations/scale-generic-worker-processes.yml
+            cf-deployment-operations/disable-uaa-get-requests.yml
+            cf-deployment-operations/seed-credhub-asg.yml
+            cf-deployment-operations/seed-uaa-asg.yml
+            cf-deployment-operations/log-all-sequel-activity.yml
+            cf-deployment-operations/tag-bbl-env.yml
+            cf-deployment-operations/speed-up-diego-sync.yml
+            cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
+      - task: deploy
+        file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
+        input_mapping:
+          bbl-state: olaf-mysql-bbl-state
+          ops-files: collected-ops-files
+          vars-files: olaf-mysql-bbl-state
+        params:
+          BBL_STATE_DIR: olaf-mysql/bbl-state
+          SYSTEM_DOMAIN: &olaf-psql-domain cf.olaf.app-runtime-interfaces.ci.cloudfoundry.org
+          BOSH_DEPLOY_ARGS: |
+            --var bbl_env_name=olaf-mysql
+          OPS_FILES: |
+            base-ops-files/operations/add-persistent-isolation-segment-diego-cell.yml
+            base-ops-files/operations/aws.yml
+            base-ops-files/operations/use-external-blobstore.yml
+            base-ops-files/operations/use-s3-blobstore.yml
+            base-ops-files/operations/use-compiled-releases.yml
+            base-ops-files/operations/use-postgres.yml
+            scale-up-cells.yml
+            scale-generic-worker-processes.yml
+            disable-uaa-get-requests.yml
+            seed-credhub-asg.yml
+            base-ops-files/operations/test/speed-up-dynamic-asgs.yml
+            seed-uaa-asg.yml
+            log-all-sequel-activity.yml
+            tag-bbl-env.yml
+            speed-up-diego-sync.yml
+            fast-deploy-with-downtime-and-danger-external-blobstore.yml
+          VARS_FILES: |
+            olaf-mysql/bbl-state/vars/director-vars-file.yml
+          REGENERATE_CREDENTIALS: true
+      - task: ensure-api-healthy
+        file: runtime-ci/tasks/ensure-api-healthy/task.yml
+        input_mapping:
+          cats-integration-config: olaf-mysql-integration-configs
+        params:
+          CONFIG_FILE_PATH: olaf-mysql/cats_integration_config.json
+      - task: apply-latest-migrations
+        file: capi-ci/ci/migrations/apply_latest_migrations.yml
+        input_mapping:
+          capi-ci-private: olaf-mysql-bbl-state
+        params:
+          BBL_STATE_DIR: olaf-mysql/bbl-state
+  - name: olaf-psql-deploy-cf
+    old_name: olaf-mysql-deploy-cf
+    serial: true
+    plan:
+      - in_parallel:
+          - get: capi-release
+            resource: capi-release-develop
+            passed:
+              - olaf-psql-mig-tests
+            trigger: true
+            params:
+              submodules: none
+          - get: capi-release-tarball
+            passed:
+              - olaf-psql-mig-tests
+          - get: cf-deployment-concourse-tasks
+          - get: olaf-mysql-bbl-state
+          - get: cf-deployment
+          - get: capi-ci
+          - get: runtime-ci
+          - get: olaf-mysql-integration-configs
       - task: upload-capi-release-tarball
         file: capi-ci/ci/bosh/upload_capi_release_tarball.yml
         input_mapping:
@@ -1074,7 +1029,6 @@ jobs:
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
       - task: deploy
@@ -1085,7 +1039,7 @@ jobs:
           vars-files: olaf-mysql-bbl-state
         params:
           BBL_STATE_DIR: olaf-mysql/bbl-state
-          SYSTEM_DOMAIN: &olaf-mysql-domain cf.olaf.app-runtime-interfaces.ci.cloudfoundry.org
+          SYSTEM_DOMAIN: *olaf-psql-domain
           BOSH_DEPLOY_ARGS: |
             --var bbl_env_name=olaf-mysql
           OPS_FILES: |
@@ -1094,22 +1048,20 @@ jobs:
             base-ops-files/operations/use-external-blobstore.yml
             base-ops-files/operations/use-s3-blobstore.yml
             base-ops-files/operations/use-compiled-releases.yml
+            base-ops-files/operations/use-postgres.yml
             use-latest-capi.yml
             scale-up-cells.yml
             scale-generic-worker-processes.yml
             disable-uaa-get-requests.yml
             seed-credhub-asg.yml
-            base-ops-files/operations/scale-database-cluster.yml
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             tag-bbl-env.yml
             configure-blobstore-benchmark-storage-cli-errand.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
           VARS_FILES: |
             olaf-mysql/bbl-state/vars/director-vars-file.yml
-          REGENERATE_CREDENTIALS: true
       - task: ensure-api-healthy
         file: runtime-ci/tasks/ensure-api-healthy/task.yml
         input_mapping:
@@ -1165,7 +1117,6 @@ jobs:
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger-external-blobstore.yml
             cf-deployment-operations/disable-tcp-router.yml
@@ -1196,7 +1147,6 @@ jobs:
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger-external-blobstore.yml
             disable-tcp-router.yml
@@ -1259,7 +1209,6 @@ jobs:
             cf-deployment-operations/enable-experimental-features.yml
             cf-deployment-operations/enable-async-recursive-delete.yml
             cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/add-loggregator-tls-cert.yml
             cf-deployment-operations/speed-up-diego-sync.yml
             cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
       - task: deploy
@@ -1288,7 +1237,6 @@ jobs:
             enable-experimental-features.yml
             enable-async-recursive-delete.yml
             tag-bbl-env.yml
-            add-loggregator-tls-cert.yml
             speed-up-diego-sync.yml
             fast-deploy-with-downtime-and-danger.yml
           REGENERATE_CREDENTIALS: true
@@ -1415,117 +1363,6 @@ jobs:
             - put: elsa-ha-pool
               params:
                 release: elsa-ha-pool
-  - name: kiki-mig-tests
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - kiki-mig-deploy-cf
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - kiki-mig-deploy-cf
-          - get: cf-deployment-concourse-tasks
-          - get: kiki-mig-integration-configs
-          - get: kiki-mig-bbl-state
-          - get: cf-acceptance-tests
-            resource: cf-acceptance-tests-kiki
-          - get: capi-ci
-          - get: capi-bara-tests
-            resource: capi-bara-tests-kiki
-          - get: sync-integration-tests
-            resource: sync-integration-tests-kiki
-          - get: kiki-mig-pool
-      - task: updated-integration-configs
-        attempts: 3
-        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-          integration-configs: kiki-mig-integration-configs
-        params:
-          CATS_INTEGRATION_CONFIG_FILE: kiki-mig/cats_integration_config.json
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          SYSTEM_DOMAIN: *kiki-domain
-        ensure:
-          put: kiki-mig-integration-configs
-          params:
-            repository: updated-integration-configs
-            rebase: true
-      - task: updated-baras-integration-configs
-        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-          integration-configs: updated-integration-configs
-        params:
-          CATS_INTEGRATION_CONFIG_FILE: kiki-mig/baras_integration_config.json
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          SYSTEM_DOMAIN: *kiki-domain
-        ensure:
-          put: kiki-mig-integration-configs
-          params:
-            repository: updated-integration-configs
-            rebase: true
-      - task: enable-feature-flags
-        file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-        params:
-          SYSTEM_DOMAIN: *kiki-domain
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          ENABLED_FEATURE_FLAGS: diego_docker diego_cnb service_instance_sharing route_sharing
-      - do:
-        - in_parallel:
-            - task: acceptance-tests
-              attempts: 3
-              file: cf-deployment-concourse-tasks/run-cats/task.yml
-              input_mapping:
-                integration-config: updated-integration-configs
-              params:
-                NODES: 10
-                CONFIG_FILE_PATH: kiki-mig/cats_integration_config.json
-                CAPTURE_LOGS: true
-                FLAKE_ATTEMPTS: 5
-                SKIP_REGEXP: "(shows logs and metrics)|(appropriately handles certain reserved\\/unsafe characters)"
-            - task: capi-bara-tests
-              attempts: 3
-              file: capi-ci/ci/baras/run-baras.yml
-              input_mapping:
-                integration-config: updated-integration-configs
-              params:
-                NODES: 6
-                FLAKE_ATTEMPTS: 5
-                CONFIG_FILE_PATH: kiki-mig/baras_integration_config.json
-            - task: sync-integration-tests
-              attempts: 3
-              file: sync-integration-tests/concourse/task_with_credhub.yml
-              input_mapping:
-                environment: updated-integration-configs
-              params:
-                BOSH_DEPLOYMENT_NAME: cf
-                BOSH_API_INSTANCE: api/0
-                CF_API_TARGET: https://api.cf.kiki.app-runtime-interfaces.ci.cloudfoundry.org
-                CF_SKIP_SSL_VALIDATION: true
-                CF_APPS_DOMAIN: *kiki-domain
-                BBL_STATE_DIR: kiki-mig/bbl-state
-                USE_CREDHUB: true
-                RUN_REVISIONS_TESTS: true
-                FLAKE_ATTEMPTS: 5
-        ensure:
-          do:
-            - task: delete-deployment
-              file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-              input_mapping:
-                bbl-state: kiki-mig-bbl-state
-              params:
-                BBL_STATE_DIR: kiki-mig/bbl-state
-                IGNORE_ERRORS: true
-            - put: kiki-mig-pool
-              params:
-                release: kiki-mig-pool
   - name: asha-mysql-tests
     serial: true
     plan:
@@ -1634,20 +1471,132 @@ jobs:
           - put: asha-mysql-pool
             params:
               release: asha-mysql-pool
-  - name: olaf-mysql-tests
+  - name: olaf-psql-mig-tests
     serial: true
     plan:
       - in_parallel:
           - get: capi-release
             resource: capi-release-develop
             passed:
-              - olaf-mysql-deploy-cf
+              - olaf-psql-mig-deploy-cf
             trigger: true
             params:
               submodules: none
           - get: capi-release-tarball
             passed:
-              - olaf-mysql-deploy-cf
+              - olaf-psql-mig-deploy-cf
+          - get: cf-deployment-concourse-tasks
+          - get: olaf-mysql-integration-configs
+          - get: olaf-mysql-bbl-state
+          - get: cf-acceptance-tests
+            resource: cf-acceptance-tests-mig
+          - get: capi-ci
+          - get: capi-bara-tests
+            resource: capi-bara-tests-mig
+          - get: sync-integration-tests
+            resource: sync-integration-tests-mig
+          - get: olaf-mysql-pool
+      - task: updated-integration-configs
+        attempts: 3
+        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
+        input_mapping:
+          bbl-state: olaf-mysql-bbl-state
+          integration-configs: olaf-mysql-integration-configs
+        params:
+          CATS_INTEGRATION_CONFIG_FILE: olaf-mysql/cats_integration_config.json
+          BBL_STATE_DIR: olaf-mysql/bbl-state
+          SYSTEM_DOMAIN: *olaf-psql-domain
+        ensure:
+          put: olaf-mysql-integration-configs
+          params:
+            repository: updated-integration-configs
+            rebase: true
+      - task: updated-baras-integration-configs
+        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
+        input_mapping:
+          bbl-state: olaf-mysql-bbl-state
+          integration-configs: updated-integration-configs
+        params:
+          CATS_INTEGRATION_CONFIG_FILE: olaf-mysql/baras_integration_config.json
+          BBL_STATE_DIR: olaf-mysql/bbl-state
+          SYSTEM_DOMAIN: *olaf-psql-domain
+        ensure:
+          put: olaf-mysql-integration-configs
+          params:
+            repository: updated-integration-configs
+            rebase: true
+      - task: enable-feature-flags
+        file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
+        input_mapping:
+          bbl-state: olaf-mysql-bbl-state
+        params:
+          SYSTEM_DOMAIN: *olaf-psql-domain
+          BBL_STATE_DIR: olaf-mysql/bbl-state
+          ENABLED_FEATURE_FLAGS: diego_docker diego_cnb service_instance_sharing route_sharing
+      - do:
+        - in_parallel:
+            - task: acceptance-tests
+              attempts: 3
+              file: cf-deployment-concourse-tasks/run-cats/task.yml
+              input_mapping:
+                integration-config: updated-integration-configs
+              params:
+                NODES: 10
+                CONFIG_FILE_PATH: olaf-mysql/cats_integration_config.json
+                CAPTURE_LOGS: true
+                FLAKE_ATTEMPTS: 5
+                SKIP_REGEXP: "(shows logs and metrics)|(appropriately handles certain reserved\\/unsafe characters)"
+            - task: capi-bara-tests
+              attempts: 3
+              file: capi-ci/ci/baras/run-baras.yml
+              input_mapping:
+                integration-config: updated-integration-configs
+              params:
+                NODES: 6
+                FLAKE_ATTEMPTS: 5
+                CONFIG_FILE_PATH: olaf-mysql/baras_integration_config.json
+            - task: sync-integration-tests
+              attempts: 3
+              file: sync-integration-tests/concourse/task_with_credhub.yml
+              input_mapping:
+                environment: updated-integration-configs
+              params:
+                BOSH_DEPLOYMENT_NAME: cf
+                BOSH_API_INSTANCE: api/0
+                CF_API_TARGET: https://api.cf.olaf.app-runtime-interfaces.ci.cloudfoundry.org
+                CF_SKIP_SSL_VALIDATION: true
+                CF_APPS_DOMAIN: *olaf-psql-domain
+                BBL_STATE_DIR: olaf-mysql/bbl-state
+                USE_CREDHUB: true
+                RUN_REVISIONS_TESTS: true
+                FLAKE_ATTEMPTS: 5
+        on_failure:
+          do:
+            - task: delete-deployment
+              file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
+              input_mapping:
+                bbl-state: olaf-mysql-bbl-state
+              params:
+                BBL_STATE_DIR: olaf-mysql/bbl-state
+                IGNORE_ERRORS: true
+            - put: olaf-mysql-pool
+              params:
+                release: olaf-mysql-pool
+  - name: olaf-psql-tests
+    old_name: olaf-mysql-tests
+    serial: true
+    plan:
+      - in_parallel:
+          - get: capi-release
+            resource: capi-release-develop
+            passed:
+              - olaf-psql-deploy-cf
+            trigger: true
+            params:
+              submodules: none
+          - get: capi-release-tarball
+            passed:
+              - olaf-psql-deploy-cf
           - get: cf-deployment-concourse-tasks
           - get: olaf-mysql-integration-configs
           - get: olaf-mysql-bbl-state
@@ -1665,7 +1614,7 @@ jobs:
         params:
           CATS_INTEGRATION_CONFIG_FILE: olaf-mysql/cats_integration_config.json
           BBL_STATE_DIR: olaf-mysql/bbl-state
-          SYSTEM_DOMAIN: *olaf-mysql-domain
+          SYSTEM_DOMAIN: *olaf-psql-domain
         ensure:
           put: olaf-mysql-integration-configs
           params:
@@ -1679,7 +1628,7 @@ jobs:
         params:
           CATS_INTEGRATION_CONFIG_FILE: olaf-mysql/baras_integration_config.json
           BBL_STATE_DIR: olaf-mysql/bbl-state
-          SYSTEM_DOMAIN: *olaf-mysql-domain
+          SYSTEM_DOMAIN: *olaf-psql-domain
         ensure:
           put: olaf-mysql-integration-configs
           params:
@@ -1690,7 +1639,7 @@ jobs:
         input_mapping:
           bbl-state: olaf-mysql-bbl-state
         params:
-          SYSTEM_DOMAIN: *olaf-mysql-domain
+          SYSTEM_DOMAIN: *olaf-psql-domain
           BBL_STATE_DIR: olaf-mysql/bbl-state
           ENABLED_FEATURE_FLAGS: diego_docker diego_cnb service_instance_sharing route_sharing
       - do:
@@ -1724,7 +1673,7 @@ jobs:
                 BOSH_API_INSTANCE: api/0
                 CF_API_TARGET: https://api.cf.olaf.app-runtime-interfaces.ci.cloudfoundry.org
                 CF_SKIP_SSL_VALIDATION: true
-                CF_APPS_DOMAIN: *olaf-mysql-domain
+                CF_APPS_DOMAIN: *olaf-psql-domain
                 BBL_STATE_DIR: olaf-mysql/bbl-state
                 USE_CREDHUB: true
                 RUN_REVISIONS_TESTS: true
@@ -2041,7 +1990,8 @@ jobs:
         - put: elsa-ha-pool
           params:
             release: elsa-ha-pool
-  - name: olaf-mysql-blobstore-benchmarks
+  - name: olaf-psql-blobstore-benchmarks
+    old_name: olaf-mysql-blobstore-benchmarks
     serial: true
     plan:
       - get: olaf-mysql-pool
@@ -2051,13 +2001,13 @@ jobs:
           - get: capi-release
             resource: capi-release-develop
             passed:
-              - olaf-mysql-tests
+              - olaf-psql-tests
             trigger: true
             params:
               submodules: none
           - get: capi-release-tarball
             passed:
-              - olaf-mysql-tests
+              - olaf-psql-tests
           - get: capi-ci
           - get: runtime-ci
           - get: olaf-mysql-bbl-state
@@ -2145,9 +2095,8 @@ jobs:
             resource: capi-release-develop
             passed:
               - elsa-ha-tests
-              - kiki-mig-tests
               - asha-mysql-tests
-              - olaf-mysql-tests
+              - olaf-psql-tests
               - scar-psql-tests
               - gyro-exp-tests
             trigger: true
@@ -2474,16 +2423,6 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: kiki-mig-acquire-bbl-up-pool
-    serial: true
-    plan:
-      - in_parallel:
-          - get: weekly
-            trigger: true
-          - put: kiki-mig-pool
-            params:
-              acquire: true
-        timeout: 4h
   - name: asha-mysql-acquire-bbl-up-pool
     serial: true
     plan:
@@ -2494,7 +2433,8 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: olaf-mysql-acquire-bbl-up-pool
+  - name: olaf-psql-acquire-bbl-up-pool
+    old_name: olaf-mysql-acquire-bbl-up-pool
     serial: true
     plan:
       - in_parallel:
@@ -2576,57 +2516,6 @@ jobs:
       - put: elsa-ha-pool
         params:
           release: elsa-ha-pool
-  - name: bbl-up-kiki-mig
-    serial: true
-    plan:
-      - in_parallel:
-          - get: kiki-mig-pool
-            passed:
-              - kiki-mig-acquire-bbl-up-pool
-            trigger: true
-          - get: cf-deployment-concourse-tasks
-          - get: kiki-mig-bbl-state
-          - get: capi-ci
-      - task: bbl-up-kiki-mig
-        file: cf-deployment-concourse-tasks/bbl-up/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-          bbl-config: kiki-mig-bbl-state
-        params:
-          BBL_CONFIG_DIR: kiki-mig/bbl-config
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          BBL_ENV_NAME: kiki-mig
-          BBL_IAAS: gcp
-          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-kiki-mig-service-account))
-          BBL_GCP_REGION: us-east1
-          BBL_LB_CERT: ((kiki_lb.certificate))
-          BBL_LB_KEY: ((kiki_lb.private_key))
-          LB_DOMAIN: *kiki-domain
-        ensure:
-          put: kiki-mig-bbl-state
-          params:
-            repository: updated-bbl-state
-            rebase: true
-      - task: create-dns-record
-        attempts: 3
-        file: capi-ci/ci/bbl-tasks/create_dns_record.yml
-        input_mapping:
-          bbl-state: updated-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          DNS_DOMAIN: *kiki-domain
-          SHARED_DNS_ZONE_NAME: app-runtime-interfaces
-          GCP_DNS_SERVICE_ACCOUNT_KEY: ((capi-bbl-dns-service-account))
-          GCP_PROJECT_ID: app-runtime-interfaces-wg
-      - task: run-bosh-cleanup
-        file: capi-ci/ci/bbl-tasks/run_bosh_cleanup.yml
-        input_mapping:
-          bbl-state: updated-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
-      - put: kiki-mig-pool
-        params:
-          release: kiki-mig-pool
   - name: bbl-up-asha-mysql
     serial: true
     plan:
@@ -2678,18 +2567,19 @@ jobs:
       - put: asha-mysql-pool
         params:
           release: asha-mysql-pool
-  - name: bbl-up-olaf-mysql
+  - name: bbl-up-olaf-psql
+    old_name: bbl-up-olaf-mysql
     serial: true
     plan:
       - in_parallel:
           - get: olaf-mysql-pool
             passed:
-              - olaf-mysql-acquire-bbl-up-pool
+              - olaf-psql-acquire-bbl-up-pool
             trigger: true
           - get: cf-deployment-concourse-tasks
           - get: olaf-mysql-bbl-state
           - get: capi-ci
-      - task: bbl-up-olaf-mysql
+      - task: bbl-up-olaf-psql
         file: cf-deployment-concourse-tasks/bbl-up/task.yml
         input_mapping:
           bbl-state: olaf-mysql-bbl-state
@@ -2704,7 +2594,7 @@ jobs:
           BBL_AWS_REGION: us-east-1
           BBL_LB_CERT: ((olaf_lb.certificate))
           BBL_LB_KEY: ((olaf_lb.private_key))
-          LB_DOMAIN: *olaf-mysql-domain
+          LB_DOMAIN: *olaf-psql-domain
         ensure:
           put: olaf-mysql-bbl-state
           params:
@@ -2717,7 +2607,7 @@ jobs:
           bbl-state: updated-bbl-state
         params:
           BBL_STATE_DIR: olaf-mysql/bbl-state
-          DNS_DOMAIN: *olaf-mysql-domain
+          DNS_DOMAIN: *olaf-psql-domain
           SHARED_DNS_ZONE_NAME: app-runtime-interfaces
           GCP_DNS_SERVICE_ACCOUNT_KEY: ((capi-bbl-dns-service-account))
           GCP_PROJECT_ID: app-runtime-interfaces-wg
@@ -2860,15 +2750,6 @@ jobs:
         put: elsa-ha-pool
         params:
           release: elsa-ha-pool
-  - name: kiki-mig-release-pool-manual
-    serial: true
-    plan:
-      - get: kiki-mig-pool
-    ensure:
-      try:
-        put: kiki-mig-pool
-        params:
-          release: kiki-mig-pool
   - name: asha-mysql-release-pool-manual
     serial: true
     plan:
@@ -2878,7 +2759,8 @@ jobs:
         put: asha-mysql-pool
         params:
           release: asha-mysql-pool
-  - name: olaf-mysql-release-pool-manual
+  - name: olaf-psql-release-pool-manual
+    old_name: olaf-mysql-release-pool-manual
     serial: true
     plan:
       - get: olaf-mysql-pool
@@ -2959,13 +2841,14 @@ jobs:
           params:
             repository: updated-bbl-state
             rebase: true
-  - name: manual-bbl-destroy-olaf-mysql
+  - name: manual-bbl-destroy-olaf-psql
+    old_name: manual-bbl-destroy-olaf-mysql
     serial: true
     plan:
       - in_parallel:
           - get: cf-deployment-concourse-tasks
           - get: olaf-mysql-bbl-state
-      - task: manual-bbl-destroy-olaf-mysql
+      - task: manual-bbl-destroy-olaf-psql
         file: cf-deployment-concourse-tasks/bbl-destroy/task.yml
         input_mapping:
           bbl-state: olaf-mysql-bbl-state
