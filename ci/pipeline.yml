@@ -80,6 +80,7 @@ groups:
       - scar-psql-release-pool-manual
       - gyro-exp-release-pool-manual
       - manual-bbl-destroy-elsa-ha
+      - manual-bbl-destroy-kiki-mig
       - manual-bbl-destroy-asha-mysql
       - manual-bbl-destroy-olaf-psql
       - manual-bbl-destroy-scar-psql
@@ -392,6 +393,15 @@ resources:
       uri: https://github.com/cloudfoundry/capi-ci-private.git
       branch: ari-bbl-env-pool
       pool: elsa-ha
+      username: ((ari-wg-gitbot-username))
+      password: ((ari-wg-gitbot-token))
+  # Kiki resources (only needed for manual-bbl-destroy-kiki-mig; remove once kiki is destroyed)
+  - name: kiki-mig-bbl-state
+    type: git
+    icon: git
+    source:
+      uri: https://github.com/cloudfoundry/capi-ci-private.git
+      branch: main
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
   # Asha resources
@@ -2790,6 +2800,24 @@ jobs:
           BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-elsa-ha-service-account))
         ensure:
           put: elsa-ha-bbl-state
+          params:
+            repository: updated-bbl-state
+            rebase: true
+  - name: manual-bbl-destroy-kiki-mig
+    serial: true
+    plan:
+      - in_parallel:
+          - get: cf-deployment-concourse-tasks
+          - get: kiki-mig-bbl-state
+      - task: manual-bbl-destroy-kiki-mig
+        file: cf-deployment-concourse-tasks/bbl-destroy/task.yml
+        input_mapping:
+          bbl-state: kiki-mig-bbl-state
+        params:
+          BBL_STATE_DIR: kiki-mig/bbl-state
+          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-kiki-mig-service-account))
+        ensure:
+          put: kiki-mig-bbl-state
           params:
             repository: updated-bbl-state
             rebase: true
