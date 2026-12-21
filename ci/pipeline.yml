@@ -331,6 +331,9 @@ resources:
       branch: release-candidate
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
+  # The *-mig test resources are used by olaf-psql-mig-tests, which runs against the
+  # released CAPI version from cf-deployment. New or changed tests may not work with that
+  # version yet, so these resources can be pinned without affecting the other environments.
   - name: cf-acceptance-tests-mig
     type: git
     icon: git
@@ -347,6 +350,7 @@ resources:
       branch: main
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
+  # See comment on cf-acceptance-tests-mig
   - name: capi-bara-tests-mig
     type: git
     icon: git
@@ -363,6 +367,7 @@ resources:
       branch: master
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
+  # See comment on cf-acceptance-tests-mig
   - name: sync-integration-tests-mig
     type: git
     icon: git
