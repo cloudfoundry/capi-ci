@@ -25,11 +25,6 @@ All environments are short-lived. The webserver is now "Puma" for all environmen
     |          · Blobstore: GCP blobstore                                  |
     |          · Runs rotate-cc-database-key errand for smoke testing      |
     |                                                                      |
-    |  Asha: used for testing CATS and CAPI-BARA tests on MySQL            |
-    |          · Database: MySQL                                           |
-    |          · Platform: GCP                                             |
-    |          · Blobstore: WebDAV                                         |
-    |                                                                      |
     |  Olaf: used for testing db migration backwards compatibility,        |
     |        CF upgrades, and CATS and CAPI-BARA tests on AWS              |
     |          · Database: PostgreSQL                                      |
@@ -85,7 +80,7 @@ This pipeline is responsible for testing, building, and releasing capi-release. 
 This is where the majority of testing for capi-release components live.
 
 - Runs unit tests for Cloud Controller and bridge components
-- Builds capi-release release candidates and deploys to Elsa, Asha, Olaf, and Scar
+- Builds capi-release release candidates and deploys to Elsa, Olaf, and Scar
 - Runs appropriate integration tests for each environment
 - Bumps the `ci-passed` branch of capi-release
 - Updates release candidate in v3 docs every time `ci-passed` branch is updated.
@@ -108,4 +103,4 @@ Updates the bosh deployments for all the pipeline environments (using `bbl up`).
 
 #### bbl-destroy
 
-Theoretically useful for destroying broken bosh deployments for all the pipeline environments. Often doesn't work because the directors are in such bad state. There are also jobs to manually release pool resources for the following environments: Elsa, Asha, and Scar.
+Theoretically useful for destroying broken bosh deployments for all the pipeline environments. Often doesn't work because the directors are in such bad state. There are also jobs to manually release pool resources for the following environments: Elsa, Olaf, and Scar.
