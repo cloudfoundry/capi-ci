@@ -694,7 +694,6 @@ jobs:
             cf-deployment-operations/seed-credhub-asg.yml
             cf-deployment-operations/seed-uaa-asg.yml
             cf-deployment-operations/disable-skip-cert-verify.yml
-            cf-deployment-operations/disable-skip-cert-verify-iso-seg.yml
             cf-deployment-operations/tag-bbl-env.yml
             cf-deployment-operations/configure-blobstore-benchmark-storage-cli-errand.yml
             cf-deployment-operations/speed-up-diego-sync.yml
@@ -727,7 +726,6 @@ jobs:
             base-ops-files/operations/test/speed-up-dynamic-asgs.yml
             seed-uaa-asg.yml
             disable-skip-cert-verify.yml
-            disable-skip-cert-verify-iso-seg.yml
             tag-bbl-env.yml
             configure-blobstore-benchmark-storage-cli-errand.yml
             speed-up-diego-sync.yml

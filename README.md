@@ -37,8 +37,8 @@ All environments are short-lived. The webserver is now "Puma" for all environmen
     |          · Database: PostgreSQL                                      |
     |          · Platform: Azure                                           |
     |          · Blobstore: Azure Blob Storage                             |
-    |          · Experimental CC features enabled (e.g. V2 API disabled,   |
-    |            async recursive delete, dynamic job priorities)           |
+    |          · Experimental CC features enabled (e.g. async recursive    |
+    |            delete, dynamic job priorities)                           |
     |   ___________________________________________________________________|___
     |  /                                                                      /
     \_/______________________________________________________________________/
