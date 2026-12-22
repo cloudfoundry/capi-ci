@@ -38,14 +38,12 @@ All environments are short-lived. The webserver is now "Puma" for all environmen
     |          · Runs rotate-cc-database-key errand for smoke testing      |
     |                                                                      |
     |  Scar: used for testing CATS and CAPI-BARA tests on PostgreSQL       |
+    |        and for testing experimental features                         |
     |          · Database: PostgreSQL                                      |
     |          · Platform: Azure                                           |
     |          · Blobstore: Azure Blob Storage                             |
-    |                                                                      |
-    |  Gyro: used for testing experimental features on GCP / PostgreSQL    |
-    |          · Database: PostgreSQL                                      |
-    |          · Platform: GCP                                             |
-    |          · Blobstore: WebDAV                                         |
+    |          · Experimental CC features enabled (e.g. V2 API disabled,   |
+    |            async recursive delete, dynamic job priorities)           |
     |   ___________________________________________________________________|___
     |  /                                                                      /
     \_/______________________________________________________________________/
@@ -87,7 +85,7 @@ This pipeline is responsible for testing, building, and releasing capi-release. 
 This is where the majority of testing for capi-release components live.
 
 - Runs unit tests for Cloud Controller and bridge components
-- Builds capi-release release candidates and deploys to Elsa, Asha, Olaf, Scar, and Gyro
+- Builds capi-release release candidates and deploys to Elsa, Asha, Olaf, and Scar
 - Runs appropriate integration tests for each environment
 - Bumps the `ci-passed` branch of capi-release
 - Updates release candidate in v3 docs every time `ci-passed` branch is updated.
