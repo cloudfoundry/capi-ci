@@ -8,9 +8,5 @@
   value: 100%
 
 - type: replace
-  path: /instance_groups/name=database/update/serial
-  value: true
-
-- type: replace
   path: /instance_groups/name=router/update/serial
   value: false
