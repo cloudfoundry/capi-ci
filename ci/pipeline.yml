@@ -21,16 +21,13 @@ groups:
       - bump-capi-release
       - create-release-candidate
       - elsa-ha-acquire-pool
-      - asha-mysql-acquire-pool
       - olaf-psql-acquire-pool
       - scar-psql-acquire-pool
       - elsa-ha-deploy-cf
-      - asha-mysql-deploy-cf
       - olaf-psql-mig-deploy-cf
       - olaf-psql-deploy-cf
       - scar-psql-deploy-cf
       - elsa-ha-tests
-      - asha-mysql-tests
       - olaf-psql-mig-tests
       - olaf-psql-tests
       - scar-psql-tests
@@ -60,17 +57,14 @@ groups:
   - name: bbl-up
     jobs:
       - elsa-ha-acquire-bbl-up-pool
-      - asha-mysql-acquire-bbl-up-pool
       - olaf-psql-acquire-bbl-up-pool
       - scar-psql-acquire-bbl-up-pool
       - bbl-up-elsa-ha
-      - bbl-up-asha-mysql
       - bbl-up-olaf-psql
       - bbl-up-scar-psql
   - name: bbl-destroy
     jobs:
       - elsa-ha-release-pool-manual
-      - asha-mysql-release-pool-manual
       - olaf-psql-release-pool-manual
       - scar-psql-release-pool-manual
       - manual-bbl-destroy-elsa-ha
@@ -405,30 +399,13 @@ resources:
       branch: main
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  # Asha resources
+  # Asha resources (only needed for manual-bbl-destroy-asha-mysql; remove once asha is destroyed)
   - name: asha-mysql-bbl-state
     type: git
     icon: git
     source:
       uri: https://github.com/cloudfoundry/capi-ci-private.git
       branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  - name: asha-mysql-integration-configs
-    type: git
-    icon: git
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  - name: asha-mysql-pool
-    type: pool
-    icon: cloud-lock-outline
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: ari-bbl-env-pool
-      pool: asha-mysql
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
   # Olaf resources
@@ -632,24 +609,6 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: asha-mysql-acquire-pool
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - create-release-candidate
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - create-release-candidate
-          - put: asha-mysql-pool
-            params:
-              acquire: true
-        timeout: 4h
   - name: olaf-psql-acquire-pool
     old_name: olaf-mysql-acquire-pool
     serial: true
@@ -782,88 +741,6 @@ jobs:
           cats-integration-config: elsa-ha-integration-configs
         params:
           CONFIG_FILE_PATH: elsa-ha/cats_integration_config.json
-  - name: asha-mysql-deploy-cf
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - asha-mysql-acquire-pool
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - asha-mysql-acquire-pool
-          - get: cf-deployment-concourse-tasks
-          - get: asha-mysql-bbl-state
-          - get: cf-deployment
-          - get: capi-ci
-          - get: runtime-ci
-          - get: asha-mysql-integration-configs
-      - task: delete-deployment
-        file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          IGNORE_ERRORS: true
-      - task: upload-capi-release-tarball
-        file: capi-ci/ci/bosh/upload_capi_release_tarball.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-          release-tarball: capi-release-tarball
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-      - task: collect-ops-files
-        file: cf-deployment-concourse-tasks/collect-ops-files/task.yml
-        input_mapping:
-          base-ops-files: cf-deployment
-          new-ops-files: capi-ci
-        params:
-          NEW_OPS_FILES: |
-            cf-deployment-operations/use-latest-capi.yml
-            cf-deployment-operations/scale-up-cells.yml
-            cf-deployment-operations/scale-generic-worker-processes.yml
-            cf-deployment-operations/disable-uaa-get-requests.yml
-            cf-deployment-operations/seed-credhub-asg.yml
-            cf-deployment-operations/seed-uaa-asg.yml
-            cf-deployment-operations/tag-bbl-env.yml
-            cf-deployment-operations/speed-up-diego-sync.yml
-            cf-deployment-operations/fast-deploy-with-downtime-and-danger.yml
-      - task: deploy
-        file: cf-deployment-concourse-tasks/bosh-deploy/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-          ops-files: collected-ops-files
-          vars-files: asha-mysql-bbl-state
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          SYSTEM_DOMAIN: &asha-mysql-domain cf.asha.app-runtime-interfaces.ci.cloudfoundry.org
-          BOSH_DEPLOY_ARGS: |
-            --var bbl_env_name=asha-mysql
-          OPS_FILES: |
-            base-ops-files/operations/add-persistent-isolation-segment-diego-cell.yml
-            base-ops-files/operations/use-compiled-releases.yml
-            use-latest-capi.yml
-            scale-up-cells.yml
-            scale-generic-worker-processes.yml
-            disable-uaa-get-requests.yml
-            seed-credhub-asg.yml
-            base-ops-files/operations/scale-database-cluster.yml
-            base-ops-files/operations/test/speed-up-dynamic-asgs.yml
-            seed-uaa-asg.yml
-            tag-bbl-env.yml
-            speed-up-diego-sync.yml
-            fast-deploy-with-downtime-and-danger.yml
-          REGENERATE_CREDENTIALS: true
-      - task: ensure-api-healthy
-        file: runtime-ci/tasks/ensure-api-healthy/task.yml
-        input_mapping:
-          cats-integration-config: asha-mysql-integration-configs
-        params:
-          CONFIG_FILE_PATH: asha-mysql/cats_integration_config.json
   - name: olaf-psql-mig-deploy-cf
     serial: true
     plan:
@@ -1246,114 +1123,6 @@ jobs:
             - put: elsa-ha-pool
               params:
                 release: elsa-ha-pool
-  - name: asha-mysql-tests
-    serial: true
-    plan:
-      - in_parallel:
-          - get: capi-release
-            resource: capi-release-develop
-            passed:
-              - asha-mysql-deploy-cf
-            trigger: true
-            params:
-              submodules: none
-          - get: capi-release-tarball
-            passed:
-              - asha-mysql-deploy-cf
-          - get: cf-deployment-concourse-tasks
-          - get: asha-mysql-integration-configs
-          - get: asha-mysql-bbl-state
-          - get: cf-acceptance-tests
-          - get: capi-ci
-          - get: capi-bara-tests
-          - get: sync-integration-tests
-          - get: asha-mysql-pool
-      - task: updated-integration-configs
-        attempts: 3
-        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-          integration-configs: asha-mysql-integration-configs
-        params:
-          CATS_INTEGRATION_CONFIG_FILE: asha-mysql/cats_integration_config.json
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          SYSTEM_DOMAIN: *asha-mysql-domain
-        ensure:
-          put: asha-mysql-integration-configs
-          params:
-            repository: updated-integration-configs
-            rebase: true
-      - task: updated-baras-integration-configs
-        file: cf-deployment-concourse-tasks/update-integration-configs/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-          integration-configs: updated-integration-configs
-        params:
-          CATS_INTEGRATION_CONFIG_FILE: asha-mysql/baras_integration_config.json
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          SYSTEM_DOMAIN: *asha-mysql-domain
-        ensure:
-          put: asha-mysql-integration-configs
-          params:
-            repository: updated-integration-configs
-            rebase: true
-      - task: enable-feature-flags
-        file: cf-deployment-concourse-tasks/set-feature-flags/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-        params:
-          SYSTEM_DOMAIN: *asha-mysql-domain
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          ENABLED_FEATURE_FLAGS: diego_docker diego_cnb service_instance_sharing route_sharing
-      - do:
-        - in_parallel:
-            - task: acceptance-tests
-              attempts: 3
-              file: cf-deployment-concourse-tasks/run-cats/task.yml
-              input_mapping:
-                integration-config: updated-integration-configs
-              params:
-                NODES: 10
-                CONFIG_FILE_PATH: asha-mysql/cats_integration_config.json
-                CAPTURE_LOGS: true
-                FLAKE_ATTEMPTS: 5
-                SKIP_REGEXP: "(shows logs and metrics)|(appropriately handles certain reserved\\/unsafe characters)"
-            - task: capi-bara-tests
-              attempts: 3
-              file: capi-ci/ci/baras/run-baras.yml
-              input_mapping:
-                integration-config: updated-integration-configs
-              params:
-                NODES: 6
-                FLAKE_ATTEMPTS: 5
-                CONFIG_FILE_PATH: asha-mysql/baras_integration_config.json
-            - task: sync-integration-tests
-              attempts: 3
-              file: sync-integration-tests/concourse/task_with_credhub.yml
-              input_mapping:
-                environment: updated-integration-configs
-              params:
-                BOSH_DEPLOYMENT_NAME: cf
-                BOSH_API_INSTANCE: api/0
-                CF_API_TARGET: https://api.cf.asha.app-runtime-interfaces.ci.cloudfoundry.org
-                CF_SKIP_SSL_VALIDATION: true
-                CF_APPS_DOMAIN: *asha-mysql-domain
-                BBL_STATE_DIR: asha-mysql/bbl-state
-                USE_CREDHUB: true
-                RUN_REVISIONS_TESTS: true
-                FLAKE_ATTEMPTS: 5
-        ensure:
-          do:
-          - task: delete-deployment
-            file: cf-deployment-concourse-tasks/bosh-delete-deployment/task.yml
-            input_mapping:
-              bbl-state: asha-mysql-bbl-state
-            params:
-              BBL_STATE_DIR: asha-mysql/bbl-state
-              IGNORE_ERRORS: true
-          - put: asha-mysql-pool
-            params:
-              release: asha-mysql-pool
   - name: olaf-psql-mig-tests
     serial: true
     plan:
@@ -1869,7 +1638,6 @@ jobs:
             resource: capi-release-develop
             passed:
               - elsa-ha-tests
-              - asha-mysql-tests
               - olaf-psql-tests
               - scar-psql-tests
             trigger: true
@@ -2196,16 +1964,6 @@ jobs:
             params:
               acquire: true
         timeout: 4h
-  - name: asha-mysql-acquire-bbl-up-pool
-    serial: true
-    plan:
-      - in_parallel:
-          - get: weekly
-            trigger: true
-          - put: asha-mysql-pool
-            params:
-              acquire: true
-        timeout: 4h
   - name: olaf-psql-acquire-bbl-up-pool
     old_name: olaf-mysql-acquire-bbl-up-pool
     serial: true
@@ -2279,57 +2037,6 @@ jobs:
       - put: elsa-ha-pool
         params:
           release: elsa-ha-pool
-  - name: bbl-up-asha-mysql
-    serial: true
-    plan:
-      - in_parallel:
-          - get: asha-mysql-pool
-            passed:
-              - asha-mysql-acquire-bbl-up-pool
-            trigger: true
-          - get: cf-deployment-concourse-tasks
-          - get: asha-mysql-bbl-state
-          - get: capi-ci
-      - task: bbl-up-asha-mysql
-        file: cf-deployment-concourse-tasks/bbl-up/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-          bbl-config: asha-mysql-bbl-state
-        params:
-          BBL_CONFIG_DIR: asha-mysql/bbl-config
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          BBL_ENV_NAME: asha-mysql
-          BBL_IAAS: gcp
-          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-asha-service-account))
-          BBL_GCP_REGION: us-east1
-          BBL_LB_CERT: ((asha_lb.certificate))
-          BBL_LB_KEY: ((asha_lb.private_key))
-          LB_DOMAIN: *asha-mysql-domain
-        ensure:
-          put: asha-mysql-bbl-state
-          params:
-            repository: updated-bbl-state
-            rebase: true
-      - task: create-dns-record
-        attempts: 3
-        file: capi-ci/ci/bbl-tasks/create_dns_record.yml
-        input_mapping:
-          bbl-state: updated-bbl-state
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          DNS_DOMAIN: *asha-mysql-domain
-          SHARED_DNS_ZONE_NAME: app-runtime-interfaces
-          GCP_DNS_SERVICE_ACCOUNT_KEY: ((capi-bbl-dns-service-account))
-          GCP_PROJECT_ID: app-runtime-interfaces-wg
-      - task: run-bosh-cleanup
-        file: capi-ci/ci/bbl-tasks/run_bosh_cleanup.yml
-        input_mapping:
-          bbl-state: updated-bbl-state
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-      - put: asha-mysql-pool
-        params:
-          release: asha-mysql-pool
   - name: bbl-up-olaf-psql
     old_name: bbl-up-olaf-mysql
     serial: true
@@ -2462,15 +2169,6 @@ jobs:
         put: elsa-ha-pool
         params:
           release: elsa-ha-pool
-  - name: asha-mysql-release-pool-manual
-    serial: true
-    plan:
-      - get: asha-mysql-pool
-    ensure:
-      try:
-        put: asha-mysql-pool
-        params:
-          release: asha-mysql-pool
   - name: olaf-psql-release-pool-manual
     old_name: olaf-mysql-release-pool-manual
     serial: true
