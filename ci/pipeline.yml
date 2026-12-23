@@ -68,11 +68,8 @@ groups:
       - olaf-psql-release-pool-manual
       - scar-psql-release-pool-manual
       - manual-bbl-destroy-elsa-ha
-      - manual-bbl-destroy-kiki-mig
-      - manual-bbl-destroy-asha-mysql
       - manual-bbl-destroy-olaf-psql
       - manual-bbl-destroy-scar-psql
-      - manual-bbl-destroy-gyro-exp
 resource_types:
   - name: gcs-resource
     type: registry-image
@@ -390,24 +387,6 @@ resources:
       pool: elsa-ha
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
-  # Kiki resources (only needed for manual-bbl-destroy-kiki-mig; remove once kiki is destroyed)
-  - name: kiki-mig-bbl-state
-    type: git
-    icon: git
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  # Asha resources (only needed for manual-bbl-destroy-asha-mysql; remove once asha is destroyed)
-  - name: asha-mysql-bbl-state
-    type: git
-    icon: git
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: main
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
   # Olaf resources
   - name: olaf-mysql-bbl-state
     type: git
@@ -458,15 +437,6 @@ resources:
       uri: https://github.com/cloudfoundry/capi-ci-private.git
       branch: ari-bbl-env-pool
       pool: scar-psql
-      username: ((ari-wg-gitbot-username))
-      password: ((ari-wg-gitbot-token))
-  # Gyro resources (only needed for manual-bbl-destroy-gyro-exp; remove once gyro is destroyed)
-  - name: gyro-exp-bbl-state
-    type: git
-    icon: git
-    source:
-      uri: https://github.com/cloudfoundry/capi-ci-private.git
-      branch: main
       username: ((ari-wg-gitbot-username))
       password: ((ari-wg-gitbot-token))
 jobs:
@@ -2204,42 +2174,6 @@ jobs:
           params:
             repository: updated-bbl-state
             rebase: true
-  - name: manual-bbl-destroy-kiki-mig
-    serial: true
-    plan:
-      - in_parallel:
-          - get: cf-deployment-concourse-tasks
-          - get: kiki-mig-bbl-state
-      - task: manual-bbl-destroy-kiki-mig
-        file: cf-deployment-concourse-tasks/bbl-destroy/task.yml
-        input_mapping:
-          bbl-state: kiki-mig-bbl-state
-        params:
-          BBL_STATE_DIR: kiki-mig/bbl-state
-          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-kiki-mig-service-account))
-        ensure:
-          put: kiki-mig-bbl-state
-          params:
-            repository: updated-bbl-state
-            rebase: true
-  - name: manual-bbl-destroy-asha-mysql
-    serial: true
-    plan:
-      - in_parallel:
-          - get: cf-deployment-concourse-tasks
-          - get: asha-mysql-bbl-state
-      - task: manual-bbl-destroy-asha-mysql
-        file: cf-deployment-concourse-tasks/bbl-destroy/task.yml
-        input_mapping:
-          bbl-state: asha-mysql-bbl-state
-        params:
-          BBL_STATE_DIR: asha-mysql/bbl-state
-          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-asha-service-account))
-        ensure:
-          put: asha-mysql-bbl-state
-          params:
-            repository: updated-bbl-state
-            rebase: true
   - name: manual-bbl-destroy-olaf-psql
     old_name: manual-bbl-destroy-olaf-mysql
     serial: true
@@ -2278,24 +2212,6 @@ jobs:
           BBL_AZURE_TENANT_ID: ((capi-bbl-scar-azure-tenant-id))
         ensure:
           put: scar-psql-bbl-state
-          params:
-            repository: updated-bbl-state
-            rebase: true
-  - name: manual-bbl-destroy-gyro-exp
-    serial: true
-    plan:
-      - in_parallel:
-          - get: cf-deployment-concourse-tasks
-          - get: gyro-exp-bbl-state
-      - task: manual-bbl-destroy-gyro-exp
-        file: cf-deployment-concourse-tasks/bbl-destroy/task.yml
-        input_mapping:
-          bbl-state: gyro-exp-bbl-state
-        params:
-          BBL_STATE_DIR: gyro-exp/bbl-state
-          BBL_GCP_SERVICE_ACCOUNT_KEY: ((capi-bbl-gyro-exp-service-account))
-        ensure:
-          put: gyro-exp-bbl-state
           params:
             repository: updated-bbl-state
             rebase: true
